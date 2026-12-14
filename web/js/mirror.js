@@ -442,6 +442,15 @@ function historyToolNode(turn) {
   target.textContent = shortenPath(full);
   if (target.textContent !== full) target.title = full;
   head.appendChild(target);
+  if (FILE_TOOLS.has(turn.tool) && turn.target && turn.target.startsWith('/')) {
+    const open = document.createElement('button');
+    open.type = 'button';
+    open.className = 'copy-btn';
+    open.textContent = 'Open';
+    open.setAttribute('aria-label', `Open ${turn.target}`);
+    open.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); openFileViewer(turn.target); });
+    head.appendChild(open);
+  }
   if (turn.error && turn.result) {
     const why = document.createElement('span');
     why.className = 'tool-error';
@@ -528,12 +537,21 @@ function historyTurnNode(turn) {
   head.textContent = HISTORY_ROLE_LABEL[role] || role;
   const stamp = turnStamp(turn.ts);
   if (stamp) head.appendChild(stamp);
+  if (turn.text) head.appendChild(copyButton(() => turn.text));
   block.appendChild(head);
   const body = document.createElement('div');
   body.className = 'msg-text';
   // Agent prose is markdown, and so is much of what a person pastes into the composer. The
   // renderer builds nodes, so nothing in a transcript can become markup on the way through.
   body.appendChild(mdFragment(turn.text || ''));
+  // A fenced block is usually the thing to run or paste -- a command, a query -- so each carries
+  // its own Copy. Added here, not in mdFragment, which stays a pure renderer.
+  body.querySelectorAll('pre').forEach(pre => {
+    const wrap = document.createElement('div');
+    wrap.className = 'code-block';
+    pre.replaceWith(wrap);
+    wrap.append(copyButton(() => pre.textContent), pre);
+  });
   if (turn.truncated) {
     const clip = document.createElement('span');
     clip.className = 'msg-clip';

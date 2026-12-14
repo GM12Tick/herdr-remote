@@ -47,6 +47,8 @@ The relay reads `visible` for exactly this reason (`PROMPT_READ_SOURCE`).
 | `relay/herdr_relay.py` | WebSocket+HTTP relay server (`herdr` and `herdr-core` `hc`) | Python (websockets, zeroconf) |
 | `relay/hc_backend.py` | `herdr-core` (`hc` + `herdr-app`) JSON-RPC backend adapter | Python (stdlib only) |
 | `relay/transcript.py` | Agent transcript reader behind `get_history` | Python (stdlib only) |
+| `relay/launch.py` | Rules for `start_agent`: allowlisted launchers and roots | Python (stdlib only) |
+| `relay/files.py` | Rules for `read_file`: which files a client may view and copy | Python (stdlib only) |
 | `relay/uploads.py` | Naming, placement and sweep rules for files a client uploads | Python (stdlib only) |
 | `relay/herdr_telegram.py` | Telegram bot client | Python (python-telegram-bot) |
 | `relay/herdr_tui.py` | Terminal TUI client | Python (textual) |
@@ -115,6 +117,9 @@ cd herdi-win && ./build.ps1
 | `HERDR_TRANSCRIPT_REMOTE_TAIL_BYTES` | Bytes of a remote transcript to fetch per read (default 4MB) |
 | `HERDR_UPLOADS` | Set to `0` to refuse every upload and stop advertising `upload_max_bytes` (default on, see SECURITY.md) |
 | `HERDR_UPLOAD_MAX_BYTES` | Largest file a client may upload (default 20971520, 20 MiB) |
+| `HERDR_AGENT_COMMANDS` | Launchers `start_agent` may run: `name` or `name=command line`, comma-separated (default `claude,codex,pi,opencode,omp`). Clients see names only |
+| `HERDR_AGENT_ROOTS` | Directories a new session may start in, comma-separated (default `~`) |
+| `HERDR_FILE_ROOTS` | Directories `read_file` may serve from (default `HERDR_AGENT_ROOTS`, then `~`). Hidden paths (except `.claude/plans`), key/credential-looking names, binaries and files over 1 MiB are refused |
 | `HERDR_UPLOAD_TTL_HOURS` | Age past which the hourly sweep deletes any upload, recorded or not (default 72) |
 | `HERDI_RENDER` | Windows client only: `hardware` restores WPF's GPU path (default is software — see `herdi-win/README.md#memory`) |
 
@@ -629,9 +634,9 @@ becoming a way of switching reconnection off.
 Messages are JSON with a `type` field:
 
 **Server → Client:** `agents` (complete state snapshot, plus the `spaces` hierarchy), `agent_update` (single-pane state merge), `blocked` (approval prompt), `pane_content` (terminal read), `sessions` (per-source herdr session lists and the active selection), `history` (transcript turns, or `unavailable` with a reason), `command_result` / `tab_created` (did the mutation land), `upload_ack` / `upload_result` (see File uploads), `error`
-**Server → Client:** `agents` (complete state snapshot, plus the `spaces` hierarchy and the `panes` list), `agent_update` (single-pane state merge), `blocked` (approval prompt), `pane_content` (terminal read), `history` (transcript turns, or `unavailable` with a reason), `command_result` / `tab_created` (did the mutation land), `upload_ack` / `upload_result` (see File uploads), `error`
+**Server → Client:** `agents` (complete state snapshot, plus the `spaces` hierarchy and the `panes` list; the connect snapshot also carries `agent_commands` / `agent_roots` / `agent_dirs` for the '+' sheet), `agent_update` (single-pane state merge), `blocked` (approval prompt), `pane_content` (terminal read), `history` (transcript turns, or `unavailable` with a reason), `command_result` / `tab_created` (did the mutation land), `upload_ack` / `upload_result` (see File uploads), `error`
 
-**Client → Server:** `respond` (send text to agent), `read_pane` (request terminal content), `send_keys` (send key sequences), `send_text` (raw text without newline), `agent_prompt` (submit free-form text via `herdr agent prompt`), `session_switch` (point one source at a herdr session; `session: null` follows herdr's default), `get_history`, `focus`, `create_tab`, `rename_tab`, `close_tab`, `rename_agent`, `push_subscribe`/`push_unsubscribe`, `upload_start` / `upload_chunk` / `upload_end` / `upload_cancel`
+**Client → Server:** `respond` (send text to agent), `read_pane` (request terminal content), `send_keys` (send key sequences), `send_text` (raw text without newline), `agent_prompt` (submit free-form text via `herdr agent prompt`), `session_switch` (point one source at a herdr session; `session: null` follows herdr's default), `get_history`, `focus`, `create_tab`, `rename_tab`, `close_tab`, `rename_agent`, `push_subscribe`/`push_unsubscribe`, `upload_start` / `upload_chunk` / `upload_end` / `upload_cancel`, `start_agent` (`agent`, `cwd`, `label` → new workspace running the configured launcher; replies `agent_started`), `read_file` (`pane_id`, `path` absolute or relative to the pane's cwd → `file_content` with `ok`, `content` or `error`)
 
 An `agents` entry carries, per pane: `pane_id`, `agent`, `label`, `workspace_label`, `title` (herdr's terminal title —
 live activity, not a session name: a working claude sets it to what it is doing, and

@@ -26,6 +26,8 @@ function diffFragment(diff) {
 
 function handleMessage(msg) {
   if (handleUploadMessage(msg)) return;
+  if (handleLaunchMessage(msg)) return;
+  if (handleFileMessage(msg)) return;
   if (msg.type === 'sessions') {
     sessionState = msg;
     renderSessionSelector();
@@ -58,6 +60,7 @@ function handleMessage(msg) {
     // Absent from an older relay and demo-worker, which is what keeps the attach button hidden.
     uploadMaxBytes = Number(msg.upload_max_bytes) > 0 ? Number(msg.upload_max_bytes) : 0;
     updateAttachButton();
+    noteLaunchAdvert(msg);
     // Track timeline on status changes
     for (const a of msg.agents) {
       const prev = prevStatuses[a.pane_id];
@@ -86,6 +89,7 @@ function handleMessage(msg) {
     });
     render();
     openPendingPane();
+    openLaunchedPane();
   }
   else if (msg.type === 'agent_update') {
     const update = msg.agent;

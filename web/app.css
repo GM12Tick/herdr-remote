@@ -83,6 +83,8 @@ body { font-family: var(--font-mono); background: var(--bg); color: var(--text);
    than it misses vertically -- and gives up the height the header itself has to fit in. */
 .header button { background: none; border: none; color: var(--muted); cursor: pointer; padding: 0; min-width: 40px; height: 32px; display: flex; align-items: center; justify-content: center; border-radius: 8px; transition: color 0.15s, background 0.15s; }
 .header button:hover { color: var(--text); background: var(--border); }
+/* `display: flex` above outranks the UA's [hidden]; the '+' button is hidden until the relay advertises launchers. */
+.header button[hidden] { display: none; }
 .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
 .dot.pulse { animation: pulse 2s infinite; }
 /* A soft glow ring on the live states, so a working or blocked dot reads as lit rather than just
@@ -576,3 +578,12 @@ body { font-family: var(--font-mono); background: var(--bg); color: var(--text);
 @media (pointer: fine) {
   .quick-actions button { flex: none; min-width: auto; padding: 8px 18px; }
 }
+
+/* Copy / Open buttons: in code blocks, message heads and tool rows. */
+.copy-btn { background: none; border: 1px solid var(--border); border-radius: 6px; color: var(--muted); font-size: 0.65rem; padding: 2px 8px; cursor: pointer; line-height: 1.4; flex-shrink: 0; }
+.copy-btn:hover { color: var(--text); }
+.msg-role .copy-btn, .tool-head .copy-btn { margin-left: 6px; }
+/* The button sits on its own line above the block, so it never covers the first line of code. */
+.code-block { display: flex; flex-direction: column; }
+.code-block > .copy-btn { align-self: flex-end; margin-bottom: 2px; }
+#fileCopy:disabled { opacity: 0.4; cursor: default; }

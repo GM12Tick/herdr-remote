@@ -53,6 +53,30 @@ except ModuleNotFoundError:
     _uploads_spec.loader.exec_module(uploads)
 
 try:
+    import launch
+except ModuleNotFoundError:
+    from importlib.util import module_from_spec, spec_from_file_location
+
+    _launch_spec = spec_from_file_location(
+        "herdr_remote_launch",
+        os.path.join(os.path.dirname(__file__), "launch.py"),
+    )
+    launch = module_from_spec(_launch_spec)
+    _launch_spec.loader.exec_module(launch)
+
+try:
+    import files
+except ModuleNotFoundError:
+    from importlib.util import module_from_spec, spec_from_file_location
+
+    _files_spec = spec_from_file_location(
+        "herdr_remote_files",
+        os.path.join(os.path.dirname(__file__), "files.py"),
+    )
+    files = module_from_spec(_files_spec)
+    _files_spec.loader.exec_module(files)
+
+try:
     import hc_backend
 except ModuleNotFoundError:
     from importlib.util import module_from_spec, spec_from_file_location
@@ -128,6 +152,11 @@ SHELL_PANES = os.environ.get("HERDR_SHELL_PANES", "").strip().lower() not in {
 PANE_WALK_LIMIT = 6
 WS_PORT = int(os.environ.get("HERDR_RELAY_PORT", "8375"))
 RELAY_HOST = os.environ.get("HERDR_RELAY_HOST", "127.0.0.1")
+# Plugin push. Derived from the relay port so a second relay on the same host (a stage copy on
+# 8376) does not fight the first over one socket: the default relay keeps 8376, which is what
+# on_event.py sends to.
+UDP_PORT = WS_PORT + 1
+MDNS_NAME = "herdr-remote" if WS_PORT == 8375 else f"herdr-remote-{WS_PORT}"
 POLL_INTERVAL = 2
 # Reading an idle agent pane to see whether it is really sitting on a question herdr's own
 # detection missed (see pane_awaiting_answer). Every such read is a herdr call -- an SSH round
@@ -1268,6 +1297,30 @@ def upload_advert():
     presence, and older clients never look for it at all.
     """
     return {"upload_max_bytes": UPLOAD_MAX_BYTES} if UPLOADS_ENABLED else {}
+
+
+MAX_LAUNCH_DIRS = 200
+
+
+def launcher_advert():
+    """What a client may start, for the '+' sheet: launcher names (never their command lines),
+    the roots a session may start in, and the directories one level under them to pick from."""
+    commands = launch.agent_commands()
+    if not commands:
+        return {}
+    roots = launch.agent_roots()
+    dirs = []
+    for root in roots:
+        try:
+            names = sorted(os.listdir(root))
+        except OSError:
+            continue
+        for name in names:
+            path = os.path.join(root, name)
+            if not name.startswith(".") and os.path.isdir(path):
+                dirs.append(path)
+    return {"agent_commands": list(commands), "agent_roots": roots,
+            "agent_dirs": dirs[:MAX_LAUNCH_DIRS]}
 
 
 def run_herdr_result(*args, remote=None):
@@ -2992,7 +3045,7 @@ async def send_current_snapshot(ws):
     spaces = await asyncio.to_thread(refresh_spaces, force=True)
     await ws.send(json.dumps(
         {"type": "agents", "agents": agents, "spaces": spaces, "panes": shells,
-         **upload_advert()}))
+         **upload_advert(), **launcher_advert()}))
     for agent in agents:
         if agent["status"] != "blocked":
             continue
@@ -4340,6 +4393,55 @@ async def handle_client(ws):
                 )
                 mark_spaces_dirty()
                 await ws.send(json.dumps({"type": "tab_created", "ok": created}))
+            elif msg_type == "read_file":
+                # A text file an agent wrote (an .sql, a plan), for the client to view and copy.
+                # files.resolve decides what is servable; the client's path is only a request.
+                request_id = msg.get("request_id")
+                pane_id = msg.get("pane_id", "")
+                reply = {"type": "file_content", "pane_id": pane_id}
+                if request_id:
+                    reply["request_id"] = request_id
+                if pane_id not in known_panes:
+                    await ws.send(json.dumps({**reply, "ok": False, "error": "unknown pane_id"}))
+                    continue
+                if pane_remote_map.get(pane_id):
+                    await ws.send(json.dumps(
+                        {**reply, "ok": False, "error": "files on remote hosts are not supported"}))
+                    continue
+                cwd = ((agent_cache.get(pane_id) or {}).get("cwd")
+                       or (shell_pane_map.get(pane_id) or {}).get("cwd") or "")
+                try:
+                    real = files.resolve(msg.get("path"), cwd, files.file_roots())
+                    content, size = await asyncio.to_thread(files.read_text, real)
+                except (ValueError, OSError) as e:
+                    await ws.send(json.dumps({**reply, "ok": False, "path": str(msg.get("path") or ""),
+                                              "error": str(e)}))
+                    continue
+                log.info("Read file from %s (%s): pane=%s path=%s", ip, device, pane_id, real)
+                audit("read_file", ip, device, pane_id, real)
+                await ws.send(json.dumps({**reply, "ok": True, "path": real, "size": size,
+                                          "content": content}))
+            elif msg_type == "start_agent":
+                request_id = msg.get("request_id")
+                reply = {"type": "agent_started"}
+                if request_id:
+                    reply["request_id"] = request_id
+                try:
+                    req = launch.validate_start(
+                        msg, launch.agent_commands(), launch.agent_roots(), clean_label)
+                except ValueError as e:
+                    await ws.send(json.dumps({**reply, "ok": False, "error": str(e)}))
+                    continue
+                log.info("Start agent from %s (%s): %s in %s", ip, device, req["agent"], req["cwd"])
+                audit("start_agent", ip, device, "", f"agent={req['agent']} cwd={req['cwd']}")
+                try:
+                    started = await asyncio.to_thread(launch.start_agent, req, run_herdr)
+                except RuntimeError as e:
+                    log.warning("Start agent failed: %s", e)
+                    await ws.send(json.dumps({**reply, "ok": False, "error": str(e)}))
+                    continue
+                mark_spaces_dirty()
+                await ws.send(json.dumps({**reply, "ok": True, **started, "label": req["label"]}))
             elif msg_type == "rename_tab":
                 tab_id = msg.get("tab_id", "")
                 ok, remote, error = resolve_space("tab", tab_id, msg.get("host", ""))
@@ -4438,12 +4540,17 @@ class UDPPlugin(asyncio.DatagramProtocol):
 
 
 def start_mdns():
+    # A loopback-bound relay is reachable from nowhere else, so advertising it on the LAN only
+    # points other machines at an address that refuses them.
+    if RELAY_HOST in ("127.0.0.1", "localhost", "::1"):
+        log.info("mDNS skipped: relay bound to %s", RELAY_HOST)
+        return None, None
     try:
         from zeroconf import Zeroconf, ServiceInfo
         import socket as sock_mod
         ip = sock_mod.gethostbyname(sock_mod.gethostname())
         info = ServiceInfo(
-            "_herdr-remote._tcp.local.", "herdr-remote._herdr-remote._tcp.local.",
+            "_herdr-remote._tcp.local.", f"{MDNS_NAME}._herdr-remote._tcp.local.",
             addresses=[sock_mod.inet_aton(ip)], port=WS_PORT,
         )
         zc = Zeroconf()
@@ -4474,10 +4581,10 @@ async def main():
         zc, info = start_mdns()
         try:
             udp_transport, _ = await loop.create_datagram_endpoint(
-                UDPPlugin, local_addr=("127.0.0.1", 8376)
+                UDPPlugin, local_addr=("127.0.0.1", UDP_PORT)
             )
         except OSError:
-            log.warning("UDP 8376 in use, plugin push disabled")
+            log.warning("UDP %d in use, plugin push disabled", UDP_PORT)
         tasks = [
             asyncio.create_task(poll_loop()),
             asyncio.create_task(event_push()),

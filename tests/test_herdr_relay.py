@@ -196,6 +196,25 @@ class RelayConfigurationTests(unittest.TestCase):
                 self.assertEqual(relay.run_herdr("pane", "list"), "")
 
 
+class RelayPortDerivationTests(unittest.TestCase):
+    def _load(self, port, host=None):
+        with mock.patch.dict(os.environ, {"HERDR_RELAY_PORT": str(port)}):
+            with loaded_relay(relay_host=host) as relay:
+                return relay.UDP_PORT, relay.MDNS_NAME, relay.start_mdns()
+
+    def test_default_relay_keeps_the_ports_on_event_sends_to(self):
+        udp, name, _ = self._load(8375)
+        self.assertEqual((udp, name), (8376, "herdr-remote"))
+
+    def test_second_relay_gets_its_own_udp_port_and_mdns_name(self):
+        udp, name, _ = self._load(8376)
+        self.assertEqual((udp, name), (8377, "herdr-remote-8376"))
+
+    def test_loopback_relay_does_not_advertise_on_mdns(self):
+        _, _, (zc, info) = self._load(8375, host="127.0.0.1")
+        self.assertIsNone(zc)
+        self.assertIsNone(info)
+
 class RelayPaneStateTests(unittest.TestCase):
     def test_stale_panes_are_removed_from_agent_cache(self):
         with loaded_relay() as relay:
