@@ -505,6 +505,7 @@ function openTerminal(paneId) {
     sibsAnchoredTo = null;
   }
   activePane = paneId;
+  updatePlanBar();
   markOpenCard();
   const a = agents.find(x => x.pane_id===paneId);
   const shell = shellPane(paneId);

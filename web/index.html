@@ -137,6 +137,7 @@ document.addEventListener('DOMContentLoaded', () => bind());
     <button onclick="searchNav(1)" aria-label="Next"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></button>
     <button onclick="toggleSearch()" aria-label="Close"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
   </div>
+  <div class="plan-bar" id="planBar" hidden><span class="plan-label">Plan</span><span class="plan-name" id="planName"></span><button type="button" onclick="openPlanReview()">Review</button></div>
   <div class="term-content" id="termContent">Loading…</div>
   <div class="new-output-anchor"><button type="button" class="new-output-pill" id="newOutputPill" hidden onclick="showNewOutput()">↓ new output</button></div>
   <div class="quick-actions" id="quickActions"></div>
@@ -215,9 +216,11 @@ document.addEventListener('DOMContentLoaded', () => bind());
     </form>
     <div style="display:flex;align-items:center;gap:8px">
       <span id="fileStatus" role="status" aria-live="polite" style="flex:1;font-size:0.75rem;color:var(--muted)"></span>
+      <button id="planSend" type="button" hidden disabled onclick="addPlanCommentsToReply()" style="padding:8px 12px;border-radius:8px;border:1px solid var(--blue);background:none;color:var(--blue);font-weight:600;font-size:0.8rem;cursor:pointer">Tap a line to comment</button>
       <button id="fileCopy" type="button" disabled onclick="copyFile()" style="padding:8px 16px;border-radius:8px;border:none;background:var(--blue);color:#fff;font-weight:600;font-size:0.8rem;cursor:pointer">Copy</button>
     </div>
     <pre id="fileBody" hidden style="flex:1;overflow:auto;margin:0;padding:10px;border-radius:8px;background:var(--bg);border:1px solid var(--border);font-size:0.75rem;line-height:1.5;white-space:pre;-webkit-user-select:text;user-select:text"></pre>
+    <div id="fileReview" class="plan-review" hidden></div>
   </div>
 </div>
 
@@ -270,6 +273,7 @@ document.addEventListener('DOMContentLoaded', () => bind());
 <script src="js/nav.js"></script>
 <script src="js/palette.js"></script>
 <script src="js/copy.js"></script>
+<script src="js/plan.js"></script>
 <script src="js/push.js"></script>
 <script src="js/launch.js"></script>
 </body>

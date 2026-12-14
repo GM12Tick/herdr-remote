@@ -50,6 +50,7 @@ const FILE_TOOLS = new Set(['Write', 'Edit', 'MultiEdit', 'Read', 'NotebookEdit'
 let fileView = {path: '', content: '', busy: false};
 
 function openFileViewer(path) {
+  if (typeof planReview !== 'undefined' && planReview && planReview.path !== path) endPlanReview();
   document.getElementById('fileSheet').style.display = '';
   navPush('file', hideFileViewer);
   const input = document.getElementById('filePath');
@@ -59,7 +60,10 @@ function openFileViewer(path) {
   else { fileShow(null); input.focus(); }
 }
 function closeFileViewer() { navClose('file', hideFileViewer); }
-function hideFileViewer() { document.getElementById('fileSheet').style.display = 'none'; }
+function hideFileViewer() {
+  document.getElementById('fileSheet').style.display = 'none';
+  if (typeof endPlanReview === 'function') endPlanReview();
+}
 
 // Files this conversation touched, newest first, from whatever history is loaded.
 function recentFilePaths() {
@@ -79,6 +83,8 @@ function recentFilePaths() {
 function requestFile(path) {
   path = String(path || document.getElementById('filePath').value || '').trim();
   if (!path || !activePane || !ws || ws.readyState !== 1) return;
+  if (typeof planReview !== 'undefined' && planReview && planReview.path !== path) endPlanReview();
+  document.getElementById('fileReview').hidden = true;
   fileView = {path, content: '', busy: true};
   fileShow('Loading…');
   ws.send(JSON.stringify({type: 'read_file', pane_id: activePane, path}));
@@ -107,6 +113,7 @@ function handleFileMessage(msg) {
   document.getElementById('filePath').value = msg.path;
   const kb = msg.size >= 1024 ? `${Math.round(msg.size / 1024)} KB` : `${msg.size} bytes`;
   fileShow(`${kb}${msg.content ? '' : ' (empty file)'}`);
+  if (typeof renderPlanReview === 'function') renderPlanReview(fileView.content);
   return true;
 }
 

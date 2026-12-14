@@ -592,3 +592,19 @@ body { font-family: var(--font-mono); background: var(--bg); color: var(--text);
 .code-block { display: flex; flex-direction: column; }
 .code-block > .copy-btn { align-self: flex-end; margin-bottom: 2px; }
 #fileCopy:disabled { opacity: 0.4; cursor: default; }
+
+/* Plan review: a bar over the terminal when the screen names a plan, and one row per plan line. */
+.plan-bar { display: flex; align-items: center; gap: 8px; padding: 6px 12px; background: var(--surface); border-bottom: 1px solid var(--border); font-size: 0.75rem; flex-shrink: 0; }
+.plan-bar[hidden] { display: none; }
+.plan-bar .plan-label { font-weight: 600; color: var(--blue); }
+.plan-bar .plan-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+.plan-bar button { padding: 4px 10px; border-radius: 6px; border: none; background: var(--blue); color: #fff; font-size: 0.75rem; font-weight: 600; cursor: pointer; }
+.plan-review { flex: 1; overflow: auto; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); padding: 6px 0; font-size: 0.8rem; line-height: 1.5; }
+.plan-review[hidden] { display: none; }
+.plan-line { padding: 1px 10px; border-left: 2px solid transparent; }
+.plan-line .plan-text { white-space: pre-wrap; overflow-wrap: anywhere; cursor: pointer; }
+.plan-line .plan-text:hover { background: var(--surface); }
+.plan-line.plan-heading .plan-text { font-weight: 700; }
+.plan-line.commented { border-left-color: var(--blue); }
+.plan-comment { display: block; width: 100%; box-sizing: border-box; margin: 3px 0 5px; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--blue); background: var(--surface); color: var(--text); font-size: 14px; }
+#planSend:disabled { opacity: 0.5; cursor: default; }

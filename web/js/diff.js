@@ -132,6 +132,7 @@ function handleMessage(msg) {
     render();
     if (msg.pane_id===activePane) openTerminal(activePane);
   } else if (msg.type === 'pane_content' && msg.pane_id === activePane) {
+    notePlan(msg.pane_id, msg.content || '');
     if (msg.process && msg.process.name) {
       paneProcess[msg.pane_id] = msg.process;
       const shell = shellPane(msg.pane_id);
