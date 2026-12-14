@@ -129,6 +129,7 @@ document.addEventListener('DOMContentLoaded', () => bind());
       <button class="hist-close" onclick="toggleHistory()" aria-label="Close history"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
     </div>
     <div class="hist-body" id="historyContent"></div>
+    <button type="button" class="new-output-pill" id="histNewPill" hidden onclick="showHeldHistory()"></button>
   </div>
   <div class="term-search" id="termSearch" style="display:none">
     <input id="searchInput" type="text" placeholder="Find in output..." autocomplete="off" oninput="doSearch()" />
@@ -274,6 +275,7 @@ document.addEventListener('DOMContentLoaded', () => bind());
 <script src="js/palette.js"></script>
 <script src="js/copy.js"></script>
 <script src="js/plan.js"></script>
+<script src="js/live.js"></script>
 <script src="js/push.js"></script>
 <script src="js/launch.js"></script>
 </body>

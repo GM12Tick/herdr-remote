@@ -315,9 +315,11 @@ function toggleHistory() {
   hideSearch(); // the two share the space under the header
   navPush('history', hideHistory);
   loadHistory();
+  startHistoryLive();
 }
 
 function hideHistory() {
+  stopHistoryLive();
   document.getElementById('termHistory').style.display = 'none';
   setPressed('historyBtn', false);
 }
@@ -340,11 +342,13 @@ function loadHistory(before) {
     history_ = { turns: [], total: 0, hasMore: false, fileTruncated: false,
                  tools: history_.tools, loading: true, unavailable: null };
     closeHistoryFind();
+    resetHeldHistory();
     document.getElementById('historyContent').innerHTML = '<div class="hist-edge">Loading…</div>';
   } else {
     history_.loading = true;
     renderHistory();
   }
+  expectHistory('page');
   ws.send(JSON.stringify({
     type: 'get_history', pane_id: activePane, limit: HISTORY_PAGE,
     include_tools: history_.tools, ...(before ? { before } : {}),

@@ -160,8 +160,8 @@ function handleMessage(msg) {
     } else {
       el.scrollTop = el.scrollHeight;
     }
-  } else if (msg.type === 'history' && msg.pane_id === activePane) {
-    receiveHistory(msg);
+  } else if (msg.type === 'history') {
+    routeHistory(msg);  // live or page, and drops another pane's reply (see live.js)
   }
 }
 

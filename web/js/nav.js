@@ -191,6 +191,7 @@ document.getElementById('termContent').addEventListener('scroll', function() {
 });
 document.getElementById('historyContent').addEventListener('scroll', function() {
   if (this.scrollTop <= 4) loadOlderHistory();
+  if (historyHeld.length && historyAtBottom(this)) showHeldHistory();
 });
 window.addEventListener('resize', positionHistoryPanel);
 
