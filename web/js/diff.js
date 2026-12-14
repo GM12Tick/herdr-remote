@@ -154,6 +154,8 @@ function handleMessage(msg) {
       // Keep scroll position relative to bottom (content may have grown at top)
       const growth = el.scrollHeight - prevHeight;
       el.scrollTop = prevScroll + growth;
+      // The reader stays put; the pill is how they learn something new arrived below.
+      document.getElementById('newOutputPill').hidden = false;
     } else {
       el.scrollTop = el.scrollHeight;
     }

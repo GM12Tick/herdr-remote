@@ -184,6 +184,7 @@ let mirrorScrollTop = 0;
 document.getElementById('termContent').addEventListener('scroll', function() {
   const el = this;
   userScrolledUp = (el.scrollHeight - el.scrollTop - el.clientHeight) > 50;
+  if (!userScrolledUp) document.getElementById('newOutputPill').hidden = true;
   const moved = el.scrollTop !== mirrorScrollTop;
   mirrorScrollTop = el.scrollTop;
   if (moved && el.scrollTop === 0 && el.scrollHeight > el.clientHeight) loadMore();

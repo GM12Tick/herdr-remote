@@ -168,6 +168,14 @@ function mirrorTick() {
 
 function closeTerminal() { navClose('terminal', hideTerminal); }
 
+// The '↓ new output' pill: back to the live bottom of the mirror.
+function showNewOutput() {
+  const el = document.getElementById('termContent');
+  document.getElementById('newOutputPill').hidden = true;
+  userScrolledUp = false;
+  el.scrollTop = el.scrollHeight;
+}
+
 function hideTerminal() {
   activePane = null; clearInterval(refreshInterval); markOpenCard();
   document.getElementById('terminalView').classList.remove('active');

@@ -499,6 +499,7 @@ function openTerminal(paneId) {
     cancelUploadsExcept(paneId);
     releaseHeldUploads(paneId);
     paneLines = PANE_LINES_BASE; paneFollowing = true; userScrolledUp = false;
+    document.getElementById('newOutputPill').hidden = true;
     // A real switch is one of the two moments the sibling row may place itself; dropping the anchor
     // here is what asks for it, and what keeps a re-entry from asking again.
     sibsAnchoredTo = null;
